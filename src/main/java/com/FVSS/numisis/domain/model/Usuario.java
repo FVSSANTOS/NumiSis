@@ -2,6 +2,8 @@ package com.FVSS.numisis.domain.model;
 
 import com.FVSS.numisis.domain.enums.Role;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -26,6 +28,8 @@ public class Usuario {
 	@Column(name = "login", unique = true)
 	private String login;
 
+	// Aceita no cadastro/alteração, mas nunca é devolvida (nem o hash).
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	@Column(name = "senha")
 	private String senha;
 

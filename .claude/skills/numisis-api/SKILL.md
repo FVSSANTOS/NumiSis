@@ -21,6 +21,7 @@ Consulte o arquivo da entidade específica em `entities/` quando for implementar
 | Curso | [entities/curso.md](entities/curso.md) | `/api/cursos` |
 | Matricula | [entities/matricula.md](entities/matricula.md) | `/api/matriculas` |
 | HistoricoDisciplina | [entities/historico-disciplina.md](entities/historico-disciplina.md) | `/api/historicos-disciplinas` |
+| Chamada | [entities/chamada.md](entities/chamada.md) | `/api/turmas/{turmaId}/chamadas` |
 | Endereco | [entities/endereco.md](entities/endereco.md) | `/api/enderecos` |
 | Telefone | [entities/telefone.md](entities/telefone.md) | `/api/telefones` |
 | DadosBancarios | [entities/dados-bancarios.md](entities/dados-bancarios.md) | `/api/dados-bancarios` |
@@ -48,7 +49,10 @@ Liberado para **qualquer origem** (`SecurityConfig.corsConfigurationSource`, `al
 | `/api/usuarios/**` | `ADMIN` |
 | `/api/professores/**` | `ADMIN`, `PROFESSOR` |
 | `/api/cursos/**`, `/api/disciplinas/**`, `/api/turmas/**` | `ADMIN`, `PROFESSOR` |
-| `/api/matriculas/**`, `/api/historicos-disciplinas/**` | `ADMIN`, `PROFESSOR`, `ALUNO` |
+| `/api/matriculas/**` | `ADMIN`, `PROFESSOR`, `ALUNO` |
+| `/api/historicos-disciplinas/**` | varia por operação, ver [entities/historico-disciplina.md](entities/historico-disciplina.md) |
+| `/api/turmas/{turmaId}/chamadas/**` | `ADMIN`, `PROFESSOR` (só turmas que leciona) |
+| `/api/usuarios/**`, `/api/pessoas/**` | `ADMIN` |
 | `/api/alunos/**` | Nenhuma regra específica em `SecurityConfig` (cai em "autenticado"), mas os métodos têm `@PreAuthorize` próprios — ver [entities/aluno.md](entities/aluno.md) |
 | Qualquer outra `/api/**` | Autenticado (qualquer role) |
 
@@ -93,7 +97,6 @@ Parâmetros de query aceitos (padrão Spring `Pageable`): `page`, `size`, `sort`
 - **Não encontrado — comportamento varia por controller.** Todos os endpoints de "buscar"/"remover" retornam `AuthResponse` com `message` explicando o problema, mas o status HTTP e a origem da mensagem não são uniformes:
   - `Endereco`, `Telefone`, `DadosBancarios`, `Usuario`, `Matricula`, `Turma`, `Curso`, `Pessoa`, `Professor` (remover): usam `Optional`/checagem explícita antes de agir → retornam corretamente `404 Not Found` com `{ "message": "<Entidade> não encontrado(a) com id: {id}" }` (sem `dado`).
   - `Aluno`, `Professor` (buscar), `Disciplina`: o service lança `NaoEncontradoException`, mas o controller tem `catch (Exception e)` genérico que intercepta a exceção **antes** do `GlobalExceptionHandler` — o resultado real observado é **500**, com `dado` contendo o objeto de exceção serializado (não uma mensagem tratada). Trate também 500 como possível "não encontrado" nesses três.
-  - `HistoricoDisciplina` (buscar): bug conhecido — o controller compara um `Optional` com `null` (nunca é `true`), então **sempre responde 200**, mesmo para id inexistente; nesse caso `dado` vem com a serialização de um `Optional` vazio em vez de um histórico real. Ver [entities/historico-disciplina.md](entities/historico-disciplina.md).
 - **Regra de negócio violada** (`RegraNegocioException`): `AlunoController`, `ProfessorController` e `UsuarioController` têm `catch (RegraNegocioException e)` específico **antes** do catch genérico em `criar`/`atualizar`, retornando corretamente `400 Bad Request`, `{ "message": "..." }` (sem `dado`). Regras atuais que disparam essa exceção:
   - `Aluno`: CPF duplicado ("Já existe um aluno com esse CPF."); menor de idade sem `nomeMae`/`nomePai`.
   - `Aluno`/`Professor` (ao criar com `usuario` novo embutido) e `Usuario` (criar/atualizar direto): login duplicado ("Já existe um usuário com esse login.") — checado via `UsuarioRepository.existsByLogin` antes de salvar, para não depender da constraint do banco.
@@ -123,4 +126,4 @@ Várias entidades de associação/relação têm campos `@ManyToOne` que são **
 
 ## Cuidados de segurança para o frontend
 
-- `Usuario.senha` é retornada pela API (hash BCrypt) em qualquer endpoint que serialize um `Usuario` cru ou uma `Pessoa`/`Aluno`/`Professor` com `usuario` aninhado (ex.: corpo de `POST/PUT /api/alunos`). **Nunca exibir esse campo na UI**, mesmo que ele venha na resposta.
+- `Usuario.senha` é somente escrita: nenhuma resposta da API a devolve, nem o hash.

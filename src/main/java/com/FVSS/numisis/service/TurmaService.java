@@ -6,12 +6,14 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.FVSS.numisis.domain.enums.Role;
 import com.FVSS.numisis.domain.model.Turma;
 import com.FVSS.numisis.domain.model.Usuario;
 import com.FVSS.numisis.exception.exceptions.NaoEncontradoException;
 import com.FVSS.numisis.infrastructure.repository.AlunoRepository;
+import com.FVSS.numisis.infrastructure.repository.AulaRepository;
 import com.FVSS.numisis.infrastructure.repository.ProfessorRepository;
 import com.FVSS.numisis.infrastructure.repository.TurmaRepository;
 
@@ -22,8 +24,13 @@ public class TurmaService {
     private final ProfessorRepository professorRepository;
     private final AlunoRepository alunoRepository;
 
+    private final AulaRepository aulaRepository;
+    private final AcessoTurmaService acessoTurma;
+
     public TurmaService(TurmaRepository turmaRepository, ProfessorRepository professorRepository,
-            AlunoRepository alunoRepository) {
+            AlunoRepository alunoRepository, AulaRepository aulaRepository, AcessoTurmaService acessoTurma) {
+        this.aulaRepository = aulaRepository;
+        this.acessoTurma = acessoTurma;
         this.turmaRepository = turmaRepository;
         this.professorRepository = professorRepository;
         this.alunoRepository = alunoRepository;
@@ -70,19 +77,15 @@ public class TurmaService {
         Turma turma = turmaRepository.findById(id)
                 .orElseThrow(() -> new NaoEncontradoException("Turma não encontrada com id: " + id));
 
-        if (usuario.getRole() == Role.PROFESSOR) {
-            Long professorId = professorRepository.findByUsuarioId(usuario.getId())
-                    .orElseThrow(() -> new NaoEncontradoException("Professor não encontrado para o usuário logado"))
-                    .getId();
-            if (!professorId.equals(turma.getProfessorId())) {
-                throw new NaoEncontradoException("Turma não encontrada com id: " + id);
-            }
-        }
+        acessoTurma.verificarProfessor(turma, usuario);
 
         return turma;
     }
 
+    // Se a turma ainda tiver alunos, a exclusão falha e as aulas são mantidas.
+    @Transactional
     public void deletarPorId(Long id) {
+        aulaRepository.deleteAll(aulaRepository.findByTurma_Id(id));
         turmaRepository.deleteById(id);
     }
 }

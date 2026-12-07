@@ -63,10 +63,12 @@ public class SecurityConfig {
 						.permitAll()
 						.requestMatchers("/h2-console/**").permitAll()
 						.requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+						.requestMatchers("/api/pessoas/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.GET, "/api/professores/me").hasRole("PROFESSOR")
 						.requestMatchers("/api/professores/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.GET, "/api/turmas/me").hasAnyRole("ADMIN", "PROFESSOR", "ALUNO")
 						.requestMatchers(HttpMethod.GET, "/api/turmas/*").hasAnyRole("ADMIN", "PROFESSOR")
+						.requestMatchers("/api/turmas/*/chamadas/**").hasAnyRole("ADMIN", "PROFESSOR")
 						.requestMatchers(HttpMethod.GET, "/api/alunos/me").hasRole( "ALUNO")
 						.requestMatchers("/api/alunos/**").hasRole("ADMIN")
 						.requestMatchers(
@@ -76,7 +78,15 @@ public class SecurityConfig {
 								"/api/matriculas/**")
 						.hasAnyRole("ADMIN")
 						.requestMatchers(HttpMethod.GET, "/api/historicos-disciplinas/me").hasRole("ALUNO")
-						.requestMatchers("/api/historicos-disciplinas/**").hasAnyRole("ADMIN", "PROFESSOR")
+						.requestMatchers(HttpMethod.GET, "/api/historicos-disciplinas/*/presencas")
+						.hasAnyRole("ADMIN", "PROFESSOR", "ALUNO")
+						// A posse da turma é verificada no service.
+						.requestMatchers(HttpMethod.GET,
+								"/api/historicos-disciplinas/turma/*",
+								"/api/historicos-disciplinas/*")
+						.hasAnyRole("ADMIN", "PROFESSOR")
+						.requestMatchers(HttpMethod.PUT, "/api/historicos-disciplinas/*").hasAnyRole("ADMIN", "PROFESSOR")
+						.requestMatchers("/api/historicos-disciplinas/**").hasRole("ADMIN")
 						.requestMatchers("/api/**").authenticated()
 						.anyRequest().permitAll())
 				.authenticationProvider(authenticationProvider())

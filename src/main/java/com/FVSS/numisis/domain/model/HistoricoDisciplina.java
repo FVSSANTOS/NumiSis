@@ -1,5 +1,7 @@
 package com.FVSS.numisis.domain.model;
 
+import org.hibernate.annotations.Formula;
+
 import com.FVSS.numisis.domain.enums.StatusHistorico;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -28,10 +30,15 @@ public class HistoricoDisciplina {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "nota")
-	private Double nota;
+	@Column(name = "nota_1")
+	private Double nota1;
 
-	@Column(name = "faltas")
+	@Column(name = "nota_2")
+	private Double nota2;
+
+	// Calculado a partir das chamadas (inclui faltas justificadas). Somente leitura.
+	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
+	@Formula("(select count(*) from presenca p where p.historico_disciplina_id = id and p.status <> 'PRESENTE')")
 	private Integer faltas;
 
 	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -49,6 +56,11 @@ public class HistoricoDisciplina {
 	private StatusHistorico situacao;
 
 	public HistoricoDisciplina() {
+	}
+
+	// Um registro recém-criado ainda não passou pela consulta que calcula o total.
+	public Integer getFaltas() {
+		return faltas != null ? faltas : 0;
 	}
 
 	@Transient

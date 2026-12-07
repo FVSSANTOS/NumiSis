@@ -122,53 +122,35 @@ public class HistoricoDisciplinaController {
         }
     }
 
+    // Sem try/catch nos métodos abaixo: o GlobalExceptionHandler responde 404/400.
     @GetMapping("/turma/{turmaId}")
-    public ResponseEntity<AuthResponse<?>> listarPorTurma(@PathVariable Long turmaId, Pageable pageable) {
-        try {
-            Page<HistoricoDisciplina> page = historicoDisciplinaService.listarPorTurma(turmaId, pageable);
-            List<HistoricoDisciplina> historicos = page.getContent()
-                                     .stream()
-                                     .toList();
-
-            return ResponseEntity.status(HttpStatus.OK).body(new AuthResponse<>(
-            "Históricos da turma retornados com sucesso!",
-            new PageResponse<>(
-                historicos,
-                page.getNumber(),
-                page.getSize(),
-                page.getTotalElements(),
-                page.getTotalPages())
-             ));
-        } catch (Exception e) {
-           return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                                 .body(new AuthResponse<>(
-                                     "Erro no processamento do servidor", e)
-                                  );
-        }
+    public ResponseEntity<AuthResponse<?>> listarPorTurma(@PathVariable Long turmaId, Authentication authentication,
+            Pageable pageable) {
+        Page<HistoricoDisciplina> page = historicoDisciplinaService.listarPorTurma(turmaId, usuario(authentication),
+                pageable);
+        return ResponseEntity.ok(new AuthResponse<>(
+                "Históricos da turma retornados com sucesso!",
+                new PageResponse<>(page.getContent(), page.getNumber(), page.getSize(),
+                        page.getTotalElements(), page.getTotalPages())));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AuthResponse<?>> buscar(@PathVariable Long id) {
-        try {
-            var historico = historicoDisciplinaService.buscarPorId(id);
-            if (historico == null) {
-                return ResponseEntity.notFound().build();
-            }
-            return ResponseEntity.ok(new AuthResponse<>("Histórico encontrado com sucesso!", historico));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new AuthResponse<>("Erro no processamento do servidor", e));
-        }
+    public ResponseEntity<AuthResponse<?>> buscar(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(new AuthResponse<>("Histórico encontrado com sucesso!",
+                historicoDisciplinaService.buscarPorId(id, usuario(authentication))));
+    }
+
+    @GetMapping("/{id}/presencas")
+    public ResponseEntity<AuthResponse<?>> frequencia(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(new AuthResponse<>("Frequência retornada com sucesso!",
+                historicoDisciplinaService.frequencia(id, usuario(authentication))));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<AuthResponse<?>> atualizar(@PathVariable Long id,
-            @Valid @RequestBody HistoricoDisciplina historicoDisciplina) {
-        try {
-            historicoDisciplina.setId(id);
-            return ResponseEntity.ok(new AuthResponse<>("Histórico atualizado com sucesso!", historicoDisciplinaService.salvar(historicoDisciplina)));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new AuthResponse<>("Erro no processamento do servidor", e));
-        }
+            @Valid @RequestBody HistoricoDisciplina historicoDisciplina, Authentication authentication) {
+        return ResponseEntity.ok(new AuthResponse<>("Histórico atualizado com sucesso!",
+                historicoDisciplinaService.atualizar(id, historicoDisciplina, usuario(authentication))));
     }
 
     @DeleteMapping("/{id}")
@@ -180,5 +162,9 @@ public class HistoricoDisciplinaController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new AuthResponse<>("Erro no processamento do servidor", e));
         }
+    }
+
+    private Usuario usuario(Authentication authentication) {
+        return ((UserDetailsImpl) authentication.getPrincipal()).getUsuario();
     }
 }
