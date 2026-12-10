@@ -62,6 +62,8 @@ public class SecurityConfig {
 								"/v3/api-docs/**")
 						.permitAll()
 						.requestMatchers("/h2-console/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/avisos/**").hasAnyRole("ADMIN", "PROFESSOR", "ALUNO")
+						.requestMatchers("/api/avisos/**").hasRole("ADMIN")
 						.requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 						.requestMatchers("/api/pessoas/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.GET, "/api/professores/me").hasRole("PROFESSOR")
