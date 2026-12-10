@@ -63,4 +63,9 @@ public abstract class Pessoa {
     @OneToMany(mappedBy = "pessoa", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Telefone> telefones = new ArrayList<>();
 
+    public void setTelefones(List<Telefone> telefones) {
+        this.telefones = telefones == null ? new ArrayList<>() : telefones;
+        this.telefones.forEach(telefone -> telefone.setPessoa(this));
+    }
+
 }

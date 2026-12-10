@@ -10,7 +10,7 @@ public record AlunoDTO(
      long id,
      String nome,
      String cpf,
-     int idade,
+     Integer idade,
      LocalDate dataNascimento,
      String nomePai,
      String nomeMae,

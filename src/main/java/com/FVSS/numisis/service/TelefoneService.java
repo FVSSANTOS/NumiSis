@@ -18,6 +18,11 @@ public class TelefoneService {
     }
 
     public Telefone salvar(Telefone telefone) {
+
+        if (telefone.getId() != null) {
+            telefoneRepository.findById(telefone.getId())
+                    .ifPresent(atual -> telefone.setPessoa(atual.getPessoa()));
+        }
         return telefoneRepository.save(telefone);
     }
 

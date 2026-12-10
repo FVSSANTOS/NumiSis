@@ -9,7 +9,7 @@ public class ProfessorMapper {
         if (entity == null) return null;
 
         String usuarioLogin = entity.getUsuario() != null ? entity.getUsuario().getLogin() : null;
-        long usuarioID = entity.getUsuario() != null ? entity.getUsuario().getId() : null;
+        long usuarioID = entity.getUsuario() != null ? entity.getUsuario().getId() : 0L;
         ProfessorDTO dto = new ProfessorDTO(
             entity.getId(),
             entity.getNome(),

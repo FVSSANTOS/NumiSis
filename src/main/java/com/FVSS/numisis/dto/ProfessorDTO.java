@@ -12,7 +12,7 @@ public record ProfessorDTO(
     long id,
     String nome,
     String cpf,
-    int idade,
+    Integer idade,
     LocalDate dataNascimento,
     String email,
     String cargaHoraria,

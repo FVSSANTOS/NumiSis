@@ -64,7 +64,7 @@ Retorno: `200 OK`
 | `id` | number | |
 | `nome` | string | |
 | `cpf` | string | |
-| `idade` | number | |
+| `idade` | number \| `null` | |
 | `dataNascimento` | string (`yyyy-MM-dd`) | |
 | `nomePai` | string \| null | |
 | `nomeMae` | string \| null | |
